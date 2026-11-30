@@ -1,0 +1,18 @@
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Modelos generados
+models/*.pkl
+
+# Almacenamiento local de MLflow
+mlflow.db*
+mlruns/
+mlartifacts/
+
+# Archivos del sistema operativo
+.DS_Store
+
+# Variables de entorno y credenciales
+.env
