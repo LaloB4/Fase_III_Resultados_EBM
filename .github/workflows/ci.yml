@@ -1,5 +1,5 @@
-# Pipeline de integración continua
-name: CI - Mantenimiento Predictivo
+# Pipeline de integración y despliegue continuo
+name: CI/CD - Mantenimiento Predictivo
 
 # Eventos que activan el pipeline
 on:
@@ -8,12 +8,12 @@ on:
   pull_request:
     branches: [main]
 
-# Permisos mínimos para recuperar artefactos
+# Permisos del pipeline
 permissions:
   contents: read
   actions: read
 
-# Evitar modificaciones simultáneas del historial
+# Evitar ejecuciones simultáneas
 concurrency:
   group: mantenimiento-predictivo-${{ github.ref }}
   cancel-in-progress: false
@@ -74,7 +74,12 @@ jobs:
           cat mlflow.log
           exit 1
 
-      # Desplegar el modelo aprobado
+      # Registrar métricas y aplicar Quality Gate
+      - name: Registrar modelo en MLflow
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 registrar.py
+
+      # Desplegar el modelo aprobado mediante Docker Compose
       - name: Desplegar servicio
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker compose up -d --build
@@ -84,7 +89,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           # Esperar a que la API esté disponible
-          curl --fail --retry 10 --retry-delay 2 --retry-connrefused \
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors \
             http://localhost:8000/health
 
           # Ejecutar una predicción de prueba
@@ -102,11 +107,6 @@ jobs:
 
           # Validar el resultado de la predicción
           python3 -c 'import json; r=json.load(open("respuesta.json")); assert r["prediccion"] == 0; assert 0 <= r["probabilidad_falla"] < 0.10; print(r)'
-
-      # Registrar métricas, artefactos y versiones
-      - name: Registrar modelo en MLflow
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: python3 registrar.py
 
       # Conservar evidencias y artefactos del pipeline
       - name: Respaldar artefactos
