@@ -1,0 +1,44 @@
+# Pipeline de integración continua
+name: CI - Mantenimiento Predictivo
+
+# Eventos que activan el pipeline
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validacion:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Descargar el código fuente
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      # Configurar el entorno Python
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # Instalar las dependencias
+      - name: Instalar dependencias
+        run: python3 -m pip install -r requirements.txt
+
+      # Validar la calidad de los datos
+      - name: Validar datos
+        run: python3 datos.py
+
+      # Entrenar y guardar el modelo
+      - name: Entrenar modelo
+        run: python3 entrenar.py
+
+      # Ejecutar pruebas automatizadas
+      - name: Ejecutar pruebas
+        run: python3 -m pytest tests/ -v
+
+      # Evaluar el desempeño y aplicar Quality Gate
+      - name: Evaluar modelo
+        run: python3 evaluar.py
