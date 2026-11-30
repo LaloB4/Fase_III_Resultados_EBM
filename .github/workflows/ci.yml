@@ -74,6 +74,35 @@ jobs:
           cat mlflow.log
           exit 1
 
+      # Desplegar el modelo aprobado
+      - name: Desplegar servicio
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker compose up -d --build
+
+      # Validar el funcionamiento del servicio desplegado
+      - name: Validar despliegue
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          # Esperar a que la API esté disponible
+          curl --fail --retry 10 --retry-delay 2 --retry-connrefused \
+            http://localhost:8000/health
+
+          # Ejecutar una predicción de prueba
+          curl --fail --show-error \
+            -X POST http://localhost:8000/predecir \
+            -H "Content-Type: application/json" \
+            -d '{
+              "tipo": "M",
+              "temperatura_aire": 298.1,
+              "temperatura_proceso": 308.6,
+              "velocidad_rotacional": 1551,
+              "torque": 42.8,
+              "desgaste_herramienta": 0
+            }' -o respuesta.json
+
+          # Validar el resultado de la predicción
+          python3 -c 'import json; r=json.load(open("respuesta.json")); assert r["prediccion"] == 0; assert 0 <= r["probabilidad_falla"] < 0.10; print(r)'
+
       # Registrar métricas, artefactos y versiones
       - name: Registrar modelo en MLflow
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

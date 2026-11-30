@@ -1,0 +1,7 @@
+# Estado deseado del servicio
+services:
+  mantenimiento-predictivo:
+    build: .
+    image: mantenimiento-predictivo:local
+    ports:
+      - "8000:8000"
